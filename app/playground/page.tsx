@@ -81,18 +81,17 @@ export default function PlaygroundPage() {
 }
 
 function ChatMode() {
-  const [input, setInput] = useState('');
   const [showSystem, setShowSystem] = useState(false);
-  const [systemText, setSystemText] = useState('');
   const [showModelPicker, setShowModelPicker] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const store = useStore();
 
   const conv = store.aiConversations.find((c) => c.id === store.currentConversationId);
   const currentModel = store.aiModels.find((m) => m.id === conv?.model);
+  const [systemText, setSystemText] = useState(conv?.systemInstruction || '');
+  const [input, setInput] = useState('');
 
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [conv?.messages.length, store.isStreaming]);
-  useEffect(() => { if (conv) setSystemText(conv.systemInstruction); }, [store.currentConversationId]);
 
   const handleSend = () => {
     if (!input.trim() || store.isStreaming) return;

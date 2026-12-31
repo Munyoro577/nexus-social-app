@@ -19,10 +19,14 @@ export async function handleAuth(request, ctx) {
 }
 
 async function signUp(ctx) {
+  if (ctx.env.ENVIRONMENT === 'production' && !ctx.env.JWT_SECRET) {
+    return errorResponse(500, 'SERVER_NOT_CONFIGURED', 'JWT_SECRET is required in production');
+  }
   const body = await parseBody(ctx.request);
   if (!body || !body.email || !body.username || !body.password) return errorResponse(400, 'MISSING_FIELDS', 'Email, username, and password are required');
   if (!isValidEmail(body.email)) return errorResponse(400, 'INVALID_EMAIL', 'Please enter a valid email address');
   if (!isValidUsername(body.username)) return errorResponse(400, 'INVALID_USERNAME', 'Username must be at least 3 characters and contain only letters, numbers, and underscores');
+  if (typeof body.password !== 'string' || body.password.length < 8) return errorResponse(400, 'WEAK_PASSWORD', 'Password must be at least 8 characters');
   const db = ctx.db;
   const userId = generateId();
   const secret = ctx.env.JWT_SECRET || 'dev-secret';
@@ -46,6 +50,9 @@ async function signUp(ctx) {
 }
 
 async function signIn(ctx) {
+  if (ctx.env.ENVIRONMENT === 'production' && !ctx.env.JWT_SECRET) {
+    return errorResponse(500, 'SERVER_NOT_CONFIGURED', 'JWT_SECRET is required in production');
+  }
   const body = await parseBody(ctx.request);
   if (!body || !body.email || !body.password) return errorResponse(400, 'MISSING_FIELDS', 'Email and password are required');
   const db = ctx.db;

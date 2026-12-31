@@ -141,7 +141,7 @@ function WelcomeStep({ authUser }: { authUser: { name: string; email: string } |
       <div className="onb-welcome-icon">✨</div>
       {authUser && (
         <p className="onb-welcome-user">
-          Welcome, <strong>{authUser.name}</strong>! Let's get your account set up.
+          Welcome, <strong>{authUser.name}</strong>! Let&apos;s get your account set up.
         </p>
       )}
       <p className="onb-welcome-desc">
@@ -330,7 +330,7 @@ function AIStep({ data, setAiPersona }: { data: { ai?: { persona?: string } }; s
 
   return (
     <div className="onb-ai">
-      <p className="onb-subtitle">Choose your AI assistant's personality</p>
+      <p className="onb-subtitle">Choose your AI assistant&apos;s personality</p>
       <div className="onb-persona-list">
         {AI_PERSONAS.map((p) => (
           <button

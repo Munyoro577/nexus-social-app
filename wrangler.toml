@@ -2,21 +2,29 @@ name = "nexus"
 compatibility_date = "2024-09-01"
 main = "src/api/index.js"
 
-[env.development]
-name = "nexus-dev"
-
-[env.production]
-name = "nexus"
-
 [[d1_databases]]
 binding = "DB"
 database_name = "nexus-db"
 database_id = "placeholder-replace-with-real-id"
 
+[assets]
+directory = "./out"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "nexus-media"
+
 [vars]
-ENVIRONMENT = "development"
+ENVIRONMENT = "production"
 AI_PROVIDER = "mock"
-AUTH_PROVIDER = "mock"
+AUTH_PROVIDER = "email"
+
+# Workers AI is optional. Add this binding and set AI_PROVIDER = "workers"
+# when enabling the AI endpoint:
+# [ai]
+# binding = "AI"
 
 # Secrets (set via `wrangler secret put` — NEVER commit these):
 # JWT_SECRET

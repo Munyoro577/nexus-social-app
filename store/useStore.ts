@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { ThemeId, ColorMode } from '@/lib/themes';
 import { AuthUser } from '@/lib/auth';
 import { setHapticsEnabled } from '@/lib/haptics';
+import type { OnboardingData, OnboardingStep, OnboardingStatus } from '@/lib/onboarding';
 
 export interface User {
   id: string;
@@ -24,8 +25,10 @@ export interface Post {
   image?: string;
   timestamp: number;
   likes: number;
+  commentsCount?: number;
   liked: boolean;
   comments: Comment[];
+  source?: 'remote';
 }
 
 export interface Comment {
@@ -307,6 +310,15 @@ interface StoreState {
   authUser: AuthUser | null;
   setAuthUser: (user: AuthUser | null) => void;
 
+  // Onboarding
+  onboardingStatus: OnboardingStatus;
+  onboardingStep: OnboardingStep;
+  onboardingData: OnboardingData;
+  advanceOnboarding: (step: OnboardingStep, data?: Partial<OnboardingData>) => void;
+  goBackOnboarding: (step: OnboardingStep) => void;
+  completeOnboarding: (data?: Partial<OnboardingData>) => void;
+  resetOnboarding: () => void;
+
   // Theme & Appearance
   themeId: ThemeId;
   colorMode: ColorMode;
@@ -424,6 +436,36 @@ export const useStore = create<StoreState>()(
       // Auth
       authUser: null,
       setAuthUser: (user) => set({ authUser: user }),
+
+      // Onboarding
+      onboardingStatus: 'not_started',
+      onboardingStep: 'welcome',
+      onboardingData: {},
+      advanceOnboarding: (step, data) => set((state) => ({
+        onboardingStatus: 'in_progress',
+        onboardingStep: step,
+        onboardingData: data
+          ? {
+              ...state.onboardingData,
+              ...data,
+              account: data.account ? { ...state.onboardingData.account, ...data.account } : state.onboardingData.account,
+              profile: data.profile ? { ...state.onboardingData.profile, ...data.profile } : state.onboardingData.profile,
+              ai: data.ai ? { ...state.onboardingData.ai, ...data.ai } : state.onboardingData.ai,
+              privacy: data.privacy ? { ...state.onboardingData.privacy, ...data.privacy } : state.onboardingData.privacy,
+            }
+          : state.onboardingData,
+      })),
+      goBackOnboarding: (step) => set({ onboardingStatus: 'in_progress', onboardingStep: step }),
+      completeOnboarding: (data) => set((state) => ({
+        onboardingStatus: 'completed',
+        onboardingStep: 'complete',
+        onboardingData: data ? { ...state.onboardingData, ...data } : state.onboardingData,
+      })),
+      resetOnboarding: () => set({
+        onboardingStatus: 'not_started',
+        onboardingStep: 'welcome',
+        onboardingData: {},
+      }),
 
       // Theme
       themeId: 'nexus',
@@ -617,6 +659,9 @@ export const useStore = create<StoreState>()(
         hapticsEnabled: s.hapticsEnabled, soundEnabled: s.soundEnabled,
         animationsEnabled: s.animationsEnabled, reducedMotion: s.reducedMotion, dataSaver: s.dataSaver,
         authUser: s.authUser,
+        onboardingStatus: s.onboardingStatus,
+        onboardingStep: s.onboardingStep,
+        onboardingData: s.onboardingData,
       }),
     }
   )

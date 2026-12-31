@@ -44,8 +44,10 @@ async function getUserByUsername(ctx) {
 }
 
 async function searchUsers(ctx) {
+  const auth = await requireAuth(ctx);
+  if (auth.error) return auth.error;
   const q = ctx.url.searchParams.get('q') || '';
   if (!q) return json({ users: [] });
-  const results = await ctx.db.prepare('SELECT id, username, display_name, avatar_color, avatar_text FROM profiles WHERE username LIKE ? OR display_name LIKE ? LIMIT 20').bind('%' + q + '%', '%' + q + '%').all();
+  const results = await ctx.db.prepare('SELECT user_id AS id, username, display_name, avatar_color, avatar_text FROM profiles WHERE user_id != ? AND (username LIKE ? OR display_name LIKE ?) LIMIT 20').bind(auth.userId, '%' + q + '%', '%' + q + '%').all();
   return json({ users: results.results || [] });
 }

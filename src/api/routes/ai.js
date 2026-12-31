@@ -19,6 +19,63 @@ export async function handleAI(request, ctx) {
   return errorResponse(404, 'NOT_FOUND', 'AI route not found');
 }
 
+async function generateProviderResponse(env, message, persona) {
+  const provider = env.AI_PROVIDER || 'mock';
+  const system = `You are Nexus, a ${persona} assistant. Answer clearly and helpfully.`;
+
+  if (provider === 'workers' && env.AI) {
+    const result = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: message },
+      ],
+    });
+    return result.response || null;
+  }
+
+  if (provider === 'openai' && env.AI_API_KEY) {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.AI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: env.AI_MODEL || 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: message },
+        ],
+      }),
+    });
+    if (!response.ok) throw new Error(`OpenAI returned ${response.status}`);
+    const result = await response.json();
+    return result.choices?.[0]?.message?.content || null;
+  }
+
+  if (provider === 'anthropic' && env.AI_API_KEY) {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': env.AI_API_KEY,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: env.AI_MODEL || 'claude-3-5-haiku-latest',
+        max_tokens: 1024,
+        system,
+        messages: [{ role: 'user', content: message }],
+      }),
+    });
+    if (!response.ok) throw new Error(`Anthropic returned ${response.status}`);
+    const result = await response.json();
+    return result.content?.map((item) => item.text || '').join('') || null;
+  }
+
+  return null;
+}
+
 async function listConversations(ctx) {
   const auth = await requireAuth(ctx);
   if (auth.error) return auth.error;
@@ -46,13 +103,20 @@ async function sendMessage(ctx) {
     await ctx.db.prepare('INSERT INTO ai_messages (id, conversation_id, role, body, tokens) VALUES (?, ?, ?, ?, ?)').bind(userMsgId, convId, 'user', body.message, 0).run();
   }
   const persona = body.persona || 'general';
-  const responses = {
+  const mockResponses = {
     general: 'I understand. Let me help you with that. Based on what you shared, I would suggest breaking the problem into smaller steps.',
     creative: 'Here is a creative take: imagine a world where every notification carries a secret message, and only those who pause long enough can decode it.',
     analyst: 'Looking at the data patterns, there is a 23% increase in engagement during evening hours. I recommend scheduling between 6-9 PM.',
     coder: 'You can solve this with a debounce function. Wrap your handler in a 300ms debounce to prevent excessive calls.',
   };
-  const responseText = responses[persona] || responses.general;
+  let responseText;
+  try {
+    responseText = await generateProviderResponse(ctx.env, body.message, persona);
+  } catch (error) {
+    console.error('AI provider error:', error);
+    return errorResponse(502, 'AI_PROVIDER_ERROR', 'The AI provider could not complete the request');
+  }
+  if (!responseText) responseText = mockResponses[persona] || mockResponses.general;
   if (convId) {
     const aiMsgId = generateId();
     await ctx.db.prepare('INSERT INTO ai_messages (id, conversation_id, role, body, tokens) VALUES (?, ?, ?, ?, ?)').bind(aiMsgId, convId, 'assistant', responseText, 42).run();

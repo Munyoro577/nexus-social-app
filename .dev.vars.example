@@ -3,13 +3,13 @@
 # Set production secrets via: wrangler secret put SECRET_NAME
 
 # JWT signing secret (REQUIRED for production)
-JWT_SECRET=change-me-in-production
+JWT_SECRET=local-development-only-change-this
 
 # Environment
 ENVIRONMENT=development
 
 # Auth provider: mock | email | oauth
-AUTH_PROVIDER=mock
+AUTH_PROVIDER=email
 
 # AI provider: mock | openai | anthropic | google
 AI_PROVIDER=mock
@@ -17,6 +17,9 @@ AI_PROVIDER=mock
 # AI API key (only needed if AI_PROVIDER is not mock)
 # Set via: wrangler secret put AI_API_KEY
 # AI_API_KEY=
+
+# Optional public R2 URL
+# MEDIA_PUBLIC_URL=https://media.example.com
 
 # Database
 # D1 database ID is configured in wrangler.toml

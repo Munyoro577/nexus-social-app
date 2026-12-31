@@ -3,16 +3,37 @@
 import { useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { haptic } from '@/lib/haptics';
+import { createRemotePost, getPosts, mapApiPost } from '@/lib/api';
+import { getStoredAuth } from '@/lib/auth';
 
 export default function CreatePost() {
   const [content, setContent] = useState('');
+  const [error, setError] = useState('');
+  const [posting, setPosting] = useState(false);
   const addPost = useStore((s) => s.addPost);
 
-  const handlePost = () => {
+  const handlePost = async () => {
     if (!content.trim()) return;
+    setError('');
     haptic('success');
-    addPost(content.trim());
-    setContent('');
+    const text = content.trim();
+    const session = getStoredAuth();
+    if (!session?.token) {
+      addPost(text);
+      setContent('');
+      return;
+    }
+    setPosting(true);
+    try {
+      await createRemotePost(text);
+      const response = await getPosts();
+      useStore.setState({ posts: response.posts.map(mapApiPost) });
+      setContent('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not publish post');
+    } finally {
+      setPosting(false);
+    }
   };
 
   return (
@@ -36,13 +57,14 @@ export default function CreatePost() {
             </div>
             <button
               onClick={handlePost}
-              disabled={!content.trim()}
+              disabled={!content.trim() || posting}
               className="px-4 py-1.5 rounded-full text-sm font-medium disabled:opacity-30"
               style={{ background: 'var(--gradient)', color: '#fff' }}
             >
-              Post
+              {posting ? 'Posting…' : 'Post'}
             </button>
           </div>
+          {error && <p className="mt-2 text-xs text-red-400" role="alert">{error}</p>}
         </div>
       </div>
     </div>

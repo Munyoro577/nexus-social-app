@@ -29,8 +29,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     if (stored && !authUser) {
       useStore.setState({ authUser: stored });
     }
-    setChecked(true);
-  }, []);
+    const timer = window.setTimeout(() => setChecked(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [authUser]);
 
   useEffect(() => {
     if (!checked) return;

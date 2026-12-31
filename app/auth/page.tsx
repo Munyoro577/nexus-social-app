@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/store/useStore';
-import { simulateOAuth, registerBiometric, isBiometricAvailable, createSession, storeAuth } from '@/lib/auth';
+import { registerBiometric, isBiometricAvailable, createSession, storeAuth } from '@/lib/auth';
+import { signIn, signUp } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
 
 export default function AuthPage() {
@@ -24,17 +25,10 @@ export default function AuthPage() {
 
   const handleOAuth = (provider: 'google' | 'apple' | 'github') => {
     haptic('medium');
-    setLoading(true);
-    setTimeout(() => {
-      const user = simulateOAuth(provider);
-      storeAuth(user);
-      setAuthUser(user);
-      haptic('success');
-      router.push('/');
-    }, 800);
+    setError(`${provider} OAuth is not configured. Use email sign-in.`);
   };
 
-  const handleEmail = () => {
+  const handleEmail = async () => {
     if (!email.trim() || !password.trim()) {
       setError('Please fill in all fields');
       haptic('error');
@@ -42,13 +36,31 @@ export default function AuthPage() {
     }
     haptic('medium');
     setLoading(true);
-    setTimeout(() => {
-      const user = createSession('email', name || email.split('@')[0], email, '&#9993;');
+    setError('');
+    try {
+      const response = mode === 'register'
+        ? await signUp(email.trim(), password, name.trim())
+        : await signIn(email.trim(), password);
+      const serverUser = response.user;
+      const user = createSession('email', serverUser.username || name || email.split('@')[0], serverUser.email || email, '&#9993;');
+      user.id = serverUser.id;
+      user.token = response.token;
+      user.verified = true;
       storeAuth(user);
       setAuthUser(user);
+      useStore.getState().updateProfile({
+        id: user.id,
+        name: serverUser.username,
+        username: `@${serverUser.username}`,
+      });
       haptic('success');
       router.push('/');
-    }, 800);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed');
+      haptic('error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleBiometric = async () => {
