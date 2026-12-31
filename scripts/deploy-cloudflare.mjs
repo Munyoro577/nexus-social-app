@@ -101,7 +101,7 @@ async function uploadAssets() {
       .update(path.extname(file.relativePath).slice(1))
       .digest('hex')
       .slice(0, 32);
-    manifest[file.relativePath] = { hash, size: file.size };
+    manifest[`/${file.relativePath}`] = { hash, size: file.size };
     fileByHash.set(hash, { ...file, contentType: contentType(file.relativePath) });
   }
 
