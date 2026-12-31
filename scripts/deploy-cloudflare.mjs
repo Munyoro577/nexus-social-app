@@ -7,7 +7,6 @@ const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 const workerName = 'nexus';
 const databaseName = 'nexus-db';
-const bucketName = 'nexus-media';
 const apiBase = 'https://api.cloudflare.com/client/v4';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -58,16 +57,6 @@ async function ensureDatabase() {
     });
   }
   return database;
-}
-
-async function ensureBucket() {
-  const { buckets } = await api(`/accounts/${accountId}/r2/buckets`);
-  if (!buckets.some((bucket) => bucket.name === bucketName)) {
-    await api(`/accounts/${accountId}/r2/buckets`, {
-      method: 'POST',
-      body: { name: bucketName },
-    });
-  }
 }
 
 async function listFiles(directory, relative = '') {
@@ -150,7 +139,6 @@ async function deployWorker(databaseId, assetsJwt) {
     compatibility_date: '2024-09-01',
     bindings: [
       { type: 'd1', name: 'DB', database_id: databaseId },
-      { type: 'r2_bucket', name: 'MEDIA_BUCKET', bucket_name: bucketName },
       { type: 'assets', name: 'ASSETS' },
       { type: 'plain_text', name: 'ENVIRONMENT', text: 'production' },
       { type: 'plain_text', name: 'AI_PROVIDER', text: 'mock' },
@@ -173,7 +161,6 @@ async function deployWorker(databaseId, assetsJwt) {
 
 async function main() {
   const database = await ensureDatabase();
-  await ensureBucket();
   const assetsJwt = await uploadAssets();
   await deployWorker(database.uuid, assetsJwt);
 

@@ -70,7 +70,9 @@ Keep `JWT_SECRET` private and use a unique, long random value. Do not deploy whi
 
 ### Deploy through GitHub Actions
 
-The **Deploy Nexus to Cloudflare** workflow provisions the `nexus-db` D1 database and `nexus-media` R2 bucket if needed, applies the schema, and deploys the PWA and API directly through Cloudflare's API. Add `CLOUDFLARE_API_TOKEN` as a repository Actions secret and `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable, then run the workflow from the **Actions** tab. The token needs Workers Scripts Edit, D1 Edit, and R2 Storage Edit access for the account. The workflow creates a random `JWT_SECRET` on the Worker the first time and preserves it for subsequent deployments.
+The **Deploy Nexus to Cloudflare** workflow provisions the `nexus-db` D1 database if needed, applies the schema, and deploys the PWA and API directly through Cloudflare's API. Add `CLOUDFLARE_API_TOKEN` as a repository Actions secret and `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable, then run the workflow from the **Actions** tab. The token needs Workers Scripts Edit and D1 Edit access for the account. The workflow creates a random `JWT_SECRET` on the Worker the first time and preserves it for subsequent deployments.
+
+When R2 is not configured, small media uploads are stored in D1 (up to 1 MB per image or video, in PNG, JPEG, GIF, WebP, MP4, or WebM formats). This avoids activating a separate object-storage product and stays within D1's free-plan quotas for light MVP use; larger media needs R2 or another object store.
 
 ## Architecture
 
