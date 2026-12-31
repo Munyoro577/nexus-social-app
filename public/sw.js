@@ -1,7 +1,7 @@
 // Nexus Service Worker - Offline Support + Cache Strategy
-const CACHE_NAME = 'nexus-v2';
-const STATIC_CACHE = 'nexus-static-v2';
-const DYNAMIC_CACHE = 'nexus-dynamic-v2';
+const CACHE_NAME = 'nexus-v3';
+const STATIC_CACHE = 'nexus-static-v3';
+const DYNAMIC_CACHE = 'nexus-dynamic-v3';
 
 const STATIC_ASSETS = [
   '/',
@@ -37,6 +37,8 @@ self.addEventListener('fetch', (event) => {
 
   // Skip non-GET
   if (request.method !== 'GET') return;
+  // Keep server-backed data fresh; only cache the install shell and static assets.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   // HTML pages: network-first with cache fallback
   if (request.headers.get('accept')?.includes('text/html')) {

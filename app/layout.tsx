@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import ThemeProvider from '@/components/ThemeProvider';
 import Layout from '@/components/Layout';
+import PwaProvider from '@/components/PwaProvider';
 
 export const metadata: Metadata = {
   title: 'Nexus — Social Super-App',
@@ -27,9 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>
       <body>
-        <ThemeProvider>
-          <Layout>{children}</Layout>
-        </ThemeProvider>
+        <PwaProvider>
+          <ThemeProvider>
+            <Layout>{children}</Layout>
+          </ThemeProvider>
+        </PwaProvider>
       </body>
     </html>
   );

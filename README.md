@@ -44,25 +44,33 @@ nexus/
 └── .gitignore
 ```
 
-## Setup
+## Cloudflare deployment
 
 ```bash
 # Install dependencies
 npm install
 
-# Create D1 database
-wrangler d1 create nexus-db
-# Update database_id in wrangler.toml with the returned ID
+# Authenticate and create the production resources
+npx wrangler login
+npx wrangler d1 create nexus-db
+npx wrangler r2 bucket create nexus-media
+# Put the D1 database_id returned above into wrangler.toml
 
-# Run migrations
-npm run db:migrate:local
+# Create the database schema and production signing secret
+npm run db:migrate
+npx wrangler secret put JWT_SECRET
 
-# Set secrets
-wrangler secret put JWT_SECRET
-
-# Start dev server
-npm run dev
+# Build the PWA and deploy its pages, API, and Worker
+npm run worker:deploy
 ```
+
+The deploy command serves the static PWA and `/api/*` from one Worker origin. Cloudflare prints the public `https://nexus.<account>.workers.dev` URL; open it on your phone and use **Add to Home Screen**. Signed-in feed posts/comments refresh every 5 seconds and conversations refresh every 3 seconds. AI is mock-backed by default; configure a provider only if switching `AI_PROVIDER`.
+
+Keep `JWT_SECRET` private and use a unique, long random value. Do not deploy while the D1 `database_id` is still the placeholder.
+
+### Deploy through GitHub Actions
+
+The **Deploy Nexus to Cloudflare** workflow provisions the `nexus-db` D1 database and `nexus-media` R2 bucket if needed, applies the schema, and deploys the PWA and API directly through Cloudflare's API. Add `CLOUDFLARE_API_TOKEN` as a repository Actions secret and `CLOUDFLARE_ACCOUNT_ID` as a repository Actions variable, then run the workflow from the **Actions** tab. The token needs Workers Scripts Edit, D1 Edit, and R2 Storage Edit access for the account. The workflow creates a random `JWT_SECRET` on the Worker the first time and preserves it for subsequent deployments.
 
 ## Architecture
 
@@ -81,15 +89,17 @@ users, profiles, onboarding, interests, user_interests, follows, posts, comments
 
 - **Onboarding:** Working state machine with localStorage persistence, API sync when authenticated
 - **Responsive:** CSS Grid app shell, 5 breakpoint tiers, matchMedia + visualViewport
-- **Backend:** API routes defined, D1 schema ready, auth abstraction in place
-- **Auth:** Mock implementation (clearly labeled), ready for real provider
-- **AI:** Mock implementation, ready for real provider
+- **Backend:** Cloudflare Worker API with D1-backed auth, feed, comments, and direct messages
+- **Auth:** Email/password sessions backed by D1
+- **AI:** Mock-backed by default, with optional Workers AI, OpenAI, or Anthropic providers
 - **Security:** Secrets server-side only, no secrets in client code
 
-## Next Steps
+## Run the MVP on a phone
 
-1. Deploy D1 database and run schema migration
-2. Replace mock auth with real email/password or OAuth provider
-3. Replace mock AI with real LLM provider (OpenAI/Anthropic/Google)
-4. Configure R2 for media uploads
-5. Deploy to Cloudflare Workers + Pages
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+npm run worker:dev -- --ip 0.0.0.0
+```
+
+Local preview reads secrets from the ignored `.dev.vars` file. Use the public Cloudflare URL from the deployment instructions for installation on a phone; a production HTTPS origin is needed for phone PWA installation. AI is mock-backed by default to avoid unconfigured provider calls; opt in to Workers AI by adding the binding and selecting `AI_PROVIDER = "workers"`.

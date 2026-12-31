@@ -32,6 +32,48 @@ html, body {
 
 html { height: 100dvh; }
 body { min-height: 100dvh; min-height: 100svh; }
+body {
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pwa-status {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.625rem 0.875rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.75rem;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+}
+
+.pwa-install {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 1rem);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--gradient);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(99,102,241,0.32);
+}
 
 .glass {
   background: color-mix(in srgb, var(--bg) 85%, transparent);

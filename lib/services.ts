@@ -110,11 +110,11 @@ export interface PrivacyService {
 // Service Registry — lazy accessor that reads from the Zustand store
 // ---------------------------------------------------------------------------
 import { useStore } from '@/store/useStore';
-import { getStoredAuth, createSession, clearAuth } from './auth';
+import { getStoredAuth, createSession, clearAuth, type AuthProvider } from './auth';
 
 export const authService: AuthService = {
   getStoredSession: () => getStoredAuth(),
-  createSession: (provider, name, email, avatar) => createSession(provider as any, name, email, avatar),
+  createSession: (provider, name, email, avatar) => createSession(provider as AuthProvider, name, email, avatar),
   clearSession: () => clearAuth(),
 };
 

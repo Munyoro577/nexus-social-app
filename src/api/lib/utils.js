@@ -103,6 +103,9 @@ export async function verifySessionToken(token, secret) {
 }
 
 export async function requireAuth(ctxObj) {
+  if (ctxObj.env.ENVIRONMENT === 'production' && !ctxObj.env.JWT_SECRET) {
+    return { error: errorResponse(500, 'SERVER_NOT_CONFIGURED', 'JWT_SECRET is required in production') };
+  }
   if (!ctxObj.authToken) return { error: errorResponse(401, 'UNAUTHORIZED', 'Authentication required') };
   const payload = await verifySessionToken(ctxObj.authToken, ctxObj.env.JWT_SECRET || 'dev-secret');
   if (!payload) return { error: errorResponse(401, 'INVALID_TOKEN', 'Invalid or expired session') };

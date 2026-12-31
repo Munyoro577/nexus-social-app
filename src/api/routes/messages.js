@@ -14,7 +14,17 @@ export async function handleMessages(request, ctx) {
 async function listConversations(ctx) {
   const auth = await requireAuth(ctx);
   if (auth.error) return auth.error;
-  const conversations = await ctx.db.prepare('SELECT c.*, cp2.last_read_at FROM conversations c JOIN conversation_participants cp ON c.id = cp.conversation_id LEFT JOIN conversation_participants cp2 ON c.id = cp2.conversation_id AND cp2.user_id = ? WHERE cp.user_id = ? ORDER BY c.updated_at DESC').bind(auth.userId, auth.userId).all();
+  const conversations = await ctx.db.prepare(
+    `SELECT c.id, c.updated_at, p.user_id AS contact_id, p.display_name AS contact_name,
+      p.avatar_text AS contact_avatar,
+      (SELECT body FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message,
+      (SELECT created_at FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message_time
+     FROM conversations c
+     JOIN conversation_participants mine ON mine.conversation_id = c.id AND mine.user_id = ?
+     JOIN conversation_participants other ON other.conversation_id = c.id AND other.user_id != ?
+     JOIN profiles p ON p.user_id = other.user_id
+     ORDER BY c.updated_at DESC`
+  ).bind(auth.userId, auth.userId).all();
   return json({ conversations: conversations.results || [] });
 }
 
@@ -36,6 +46,8 @@ async function listMessages(ctx) {
   const auth = await requireAuth(ctx);
   if (auth.error) return auth.error;
   const convId = ctx.url.pathname.split('/')[3];
+  const participant = await ctx.db.prepare('SELECT 1 FROM conversation_participants WHERE conversation_id = ? AND user_id = ?').bind(convId, auth.userId).first();
+  if (!participant) return errorResponse(404, 'NOT_FOUND', 'Conversation not found');
   const messages = await ctx.db.prepare('SELECT m.*, u.username as sender_username FROM messages m JOIN users u ON m.sender_id = u.id WHERE m.conversation_id = ? ORDER BY m.created_at ASC').bind(convId).all();
   return json({ messages: messages.results || [] });
 }
@@ -44,6 +56,8 @@ async function sendMessage(ctx) {
   const auth = await requireAuth(ctx);
   if (auth.error) return auth.error;
   const convId = ctx.url.pathname.split('/')[3];
+  const participant = await ctx.db.prepare('SELECT 1 FROM conversation_participants WHERE conversation_id = ? AND user_id = ?').bind(convId, auth.userId).first();
+  if (!participant) return errorResponse(404, 'NOT_FOUND', 'Conversation not found');
   const body = await parseBody(ctx.request);
   if (!body || !body.body || !body.body.trim()) return errorResponse(400, 'MISSING_BODY', 'Message body is required');
   const id = generateId();
